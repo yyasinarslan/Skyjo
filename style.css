@@ -178,3 +178,30 @@ button:disabled {
     margin-top: 15px;
     text-align: center;
 }
+
+/* Mevcut CSS kodunun altına ekle */
+.player-info p {
+    margin: 5px 0;
+    font-size: 0.9em;
+}
+
+.player-info p span {
+    font-weight: bold;
+    color: #4CAF50; /* Turuncu veya başka bir renk yapabilirsin */
+}
+
+/* Mevcut CSS kodunun altına ekle */
+
+.card.removed {
+    background-color: #444; /* Kaldırılan kartlar için daha koyu gri */
+    border-color: #333;
+    color: transparent; /* Değer görünmez */
+    cursor: default; /* Tıklanabilir olmasın */
+    box-shadow: none; /* Gölge olmasın */
+    opacity: 0.6; /* Biraz şeffaf olsun */
+}
+
+.card.removed:hover {
+    transform: none; /* Hover efekti olmasın */
+    box-shadow: none;
+}
