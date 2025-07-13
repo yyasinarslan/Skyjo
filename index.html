@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skyjo Basit Oyun</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>Skyjo Basit Oyun</h1>
+
+<div class="game-container">
+    <div class="player-area" id="player1-area">
+        <h2>Oyuncu 1 (Ayşe)</h2>
+        <div class="player-board" id="player1-board">
+        </div>
+        <div class="player-info">
+            <p>Puan: <span id="player1-score">0</span></p>
+        </div>
+    </div>
+
+    <div class="middle-area">
+        <div class="deck-container">
+            <div class="deck draw-deck" id="draw-deck">
+                <span>Çekme Destesi</span>
+            </div>
+            <div class="deck discard-deck" id="discard-deck">
+                <div class="card face-up" id="discard-top-card"></div>
+            </div>
+        </div>
+        <button id="startGameBtn">Oyunu Başlat</button>
+        <p id="game-message">Oyunu başlatmak için tıkla!</p>
+    </div>
+
+    <div class="player-area" id="player2-area">
+        <h2>Oyuncu 2 (Can)</h2>
+        <div class="player-board" id="player2-board">
+        </div>
+        <div class="player-info">
+            <p>Puan: <span id="player2-score">0</span></p>
+        </div>
+    </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
