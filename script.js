@@ -289,19 +289,21 @@ startGameBtn.addEventListener('click', () => {
 
 // Oyun Başlatma/Yeni Tur Başlatma
 function startGame() {
-    player1TotalScore = 0; // Her yeni oyunda/turda toplam puanları sıfırla
-    player2TotalScore = 0;
+    // Sadece yeni oyunda puanları sıfırla
+    if (gameState === 'initial-load' || gameState === 'game-over') {
+        player1TotalScore = 0;
+        player2TotalScore = 0;
+        player1TotalScoreElem.textContent = 0;
+        player2TotalScoreElem.textContent = 0;
+    }
     player1ScoreElem.textContent = 0;
     player2ScoreElem.textContent = 0;
-    player1TotalScoreElem.textContent = 0;
-    player2TotalScoreElem.textContent = 0;
-
 
     createDeck();
     dealCards();
     updateBoards();
     updateScores();
-    currentPlayer = 0; // Her yeni oyunda/turda Oyuncu 1 başlar
+    currentPlayer = 0;
     gameMessageElem.textContent = `Oyuncu ${currentPlayer + 1} başlıyor! Desteden kart çek veya atma destesinden al.`;
     startGameBtn.disabled = true;
     gameState = 'turn-start';
