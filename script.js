@@ -5,7 +5,7 @@ let player2Board = [];
 let discardPile = [];
 let currentPlayer = 0; // 0 for Player 1, 1 for Player 2
 // Güncellenmiş gameState durumları
-let gameState = 'initial-load'; // 'initial-load', 'waiting-for-start', 'turn-start', 'card-drawn', 'forcing-open-card', 'round-end-pending-current-player-turn', 'round-end-pending-other-player-turn', 'game-over', 'round-ended-and-waiting-new-round'
+let gameState = 'initial-load'; // 'initial-load', 'waiting-for-start', 'turn-start', 'card-drawn', 'forcing-open-card', 'round-end-pending-other-player-turn', 'game-over', 'round-ended-and-waiting-new-round'
 
 let drawnCard = null; // Çekme destesinden çekilen kart
 
@@ -36,10 +36,10 @@ function createDeck() {
     deck = [];
     const cardValues = [-2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
     const cardCounts = {
-        '-2': 2, '-1': 2, '0': 2,
-        '1': 6, '2': 6, '3': 6, '4': 6,
-        '5': 6, '6': 6, '7': 6, '8': 6,
-        '9': 6, '10': 6, '11': 6, '12': 6
+        '-2': 5, '-1': 10, '0': 15,
+        '1': 10, '2': 10, '3': 10, '4': 10,
+        '5': 10, '6': 10, '7': 10, '8': 10,
+        '9': 10, '10': 10, '11': 10, '12': 10
     };
 
     for (const val of cardValues) {
@@ -119,20 +119,11 @@ function renderBoard(board, element, isCurrentPlayer) {
             // Hamle yapma hakları olan durumlarda kartlara tıklanabilir olmalı.
             // Bu, 'card-drawn' (değişim için), 'forcing-open-card' (açmaya zorlama)
             // veya 'round-end-pending-other-player-turn' (son hamlede kapalı kart açma) durumlarını kapsar.
-            // Genel olarak, oyuncu bir kart çekmişse veya atmak için kart bekliyorsa (forcing-open-card),
-            // veya son hamlesini yapıyorsa kartlara tıklayabilmeli.
-
-            // Eğer desteden bir kart çekilmişse (drawnCard !== null) ve o kartı değiştirecek veya atma destesine atıp kapalı açacaksa
-            if (drawnCard !== null && gameState === 'card-drawn') {
-                cardDiv.addEventListener('click', () => handleCardClick(cardDiv, card, index));
-            }
-            // Eğer çekilen kart atılmışsa ve oyuncu kapalı bir kart açmaya zorlanıyorsa
-            else if (drawnCard === null && gameState === 'forcing-open-card' && !card.faceUp) {
-                cardDiv.addEventListener('click', () => handleCardClick(cardDiv, card, index));
-            }
-                // Eğer son hamle sırasındaysa ve oyuncu hala bir kart çekmediyse/almadıysa (drawnCard === null),
-            // ve bu kart kapalıysa, oyuncunun bu kapalı kartı açmasına izin ver. (Bu Skyjo'da doğrudan bir seçenek olabilir, oyuncu desteden kart çekmek zorunda olmadan son hamlesinde bir kart açabilir.)
-            else if (gameState === 'round-end-pending-other-player-turn' && drawnCard === null && !card.faceUp) {
+            if (
+                (drawnCard !== null && gameState === 'card-drawn') ||
+                (drawnCard === null && gameState === 'forcing-open-card' && !card.faceUp) ||
+                (drawnCard === null && gameState === 'round-end-pending-other-player-turn' && !card.faceUp)
+            ) {
                 cardDiv.addEventListener('click', () => handleCardClick(cardDiv, card, index));
             }
         }
@@ -263,15 +254,15 @@ function updateScores() {
 
 // Oyuncuyu Değiştir
 function switchPlayer() {
-    if (gameState === 'round-end-pending-current-player-turn') {
+    if (gameState === 'round-end-pending-other-player-turn') {
+        // Son hamle yapıldı, turu sonlandır
+        endRound();
+    } else if (gameState === 'round-end-pending-current-player-turn') {
         currentPlayer = 1 - currentPlayer;
         gameMessageElem.textContent = `Sıra Oyuncu ${currentPlayer + 1}'de (Son Hamle)! Desteden kart çek veya atma destesinden al.`;
         gameState = 'round-end-pending-other-player-turn'; // Diğer oyuncunun son hamlesi
         resetTurnState();
         updateBoards(); // Tahtayı diğer oyuncu için tıklanabilir yap
-    } else if (gameState === 'round-end-pending-other-player-turn') {
-        // GÜNCELLEME: Son oyuncu da hamlesini yaptıysa, turu sonlandır.
-        endRound();
     } else {
         currentPlayer = 1 - currentPlayer;
         gameMessageElem.textContent = `Sıra Oyuncu ${currentPlayer + 1}'de! Desteden kart çek veya atma destesinden al.`;
@@ -316,12 +307,13 @@ function startGame() {
     gameState = 'turn-start';
     roundEndingPlayer = null;
     roundEndedByOpeningAllCards = false;
+    drawnCard = null;
 }
 
 
 // Çekme Destesine Tıklama
 drawDeckElem.addEventListener('click', () => {
-    // GÜNCELLEME: Sadece 'turn-start' veya 'round-end-pending-other-player-turn' durumunda kart çekebilir
+    // Son hamle durumunda da çekebilmeli
     if ((gameState === 'turn-start' || gameState === 'round-end-pending-other-player-turn') && deck.length > 0) {
         drawnCard = deck.pop();
         gameMessageElem.textContent = `Desteden ${drawnCard} çektin. Bir kartınla değiştir (tıklayarak) veya kartı atma destesine at ve kapalı kart aç (Atma destesine tekrar tıkla).`;
@@ -336,8 +328,7 @@ drawDeckElem.addEventListener('click', () => {
 
 // Atma Destesine Tıklama
 discardDeckTopCardElem.addEventListener('click', () => {
-    // Senaryo 1: Tur başında atma destesinden kart almak
-    // GÜNCELLEME: Sadece 'turn-start' veya 'round-end-pending-other-player-turn' durumunda atma destesinden alabilir
+    // Senaryo 1: Tur başında veya son hamle durumunda atma destesinden kart almak
     if ((gameState === 'turn-start' || gameState === 'round-end-pending-other-player-turn') && discardPile.length > 0) {
         drawnCard = discardPile.pop(); // Atma destesinden al
         gameMessageElem.textContent = `Atma destesinden ${drawnCard} aldın. Kendi kartınla değiştir (tıklayarak).`;
@@ -377,8 +368,7 @@ function handleCardClick(cardDiv, cardData, index) {
         // Çekilen kart atıldıktan sonra kapalı kart açma zorunluluğu
         openSpecificCard(index);
     }
-        // Yeni eklenen durum: Son hamle sırasında oyuncu desteden kart çekmeden direkt kapalı kart açabilir.
-    // Bu, Skyjo kurallarının bazı versiyonlarında mevcut bir seçenektir.
+    // Son hamle sırasında oyuncu desteden kart çekmeden direkt kapalı kart açabilir.
     else if (drawnCard === null && gameState === 'round-end-pending-other-player-turn' && !cardData.faceUp) {
         openSpecificCard(index);
     }
@@ -409,7 +399,11 @@ function replaceCard(boardIndex, cardData) {
 
     // Eğer tur sonu durumu tetiklenmediyse normal oyuncu değiştirme
     if (gameState !== 'round-end-pending-current-player-turn') {
-        switchPlayer();
+        setTimeout(() => {
+            if (gameState !== 'round-end-pending-current-player-turn') {
+                switchPlayer();
+            }
+        }, 500);
     }
 }
 
@@ -426,9 +420,19 @@ function openSpecificCard(boardIndex) {
 
         checkIfAllCardsOpenAfterMove(); // Tur bitirme koşulunu kontrol et
 
+        // Son hamle durumunda ise turu bitir
+        if (gameState === 'round-end-pending-other-player-turn') {
+            setTimeout(() => {
+                endRound();
+            }, 500);
+        }
         // Eğer tur sonu durumu tetiklenmediyse normal oyuncu değiştirme
-        if (gameState !== 'round-end-pending-current-player-turn') {
-            switchPlayer();
+        else if (gameState !== 'round-end-pending-current-player-turn') {
+            setTimeout(() => {
+                if (gameState !== 'round-end-pending-current-player-turn') {
+                    switchPlayer();
+                }
+            }, 500);
         }
     } else {
         gameMessageElem.textContent = "Zaten açık veya kaldırılmış bir kartı seçtin. Kapalı bir kart seçmelisin.";
@@ -500,31 +504,34 @@ function endRound() {
     });
 
     updateBoards();
+    updateScores();
 
-    let p1RoundScore = calculateRoundScore(player1Board);
-    let p2RoundScore = calculateRoundScore(player2Board);
+    setTimeout(() => {
+        let p1RoundScore = calculateRoundScore(player1Board);
+        let p2RoundScore = calculateRoundScore(player2Board);
 
-    if (roundEndingPlayer === 0) { // Oyuncu 1 turu bitirdiyse
-        if (p1RoundScore > p2RoundScore) {
-            gameMessageElem.textContent += ` Ayşe'nin (${p1RoundScore}) puanı Can'ın (${p2RoundScore}) puanından yüksek olduğu için Ayşe'nin tur puanı ikiye katlandı! `;
-            p1RoundScore *= 2;
+        if (roundEndingPlayer === 0) { // Oyuncu 1 turu bitirdiyse
+            if (p1RoundScore > p2RoundScore) {
+                gameMessageElem.textContent += ` Ayşe'nin (${p1RoundScore}) puanı Can'ın (${p2RoundScore}) puanından yüksek olduğu için Ayşe'nin tur puanı ikiye katlandı! `;
+                p1RoundScore *= 2;
+            }
+        } else { // Oyuncu 2 turu bitirdiyse
+            if (p2RoundScore > p1RoundScore) {
+                gameMessageElem.textContent += ` Can'ın (${p2RoundScore}) puanı Ayşe'nin (${p1RoundScore}) puanından yüksek olduğu için Can'ın tur puanı ikiye katlandı! `;
+                p2RoundScore *= 2;
+            }
         }
-    } else { // Oyuncu 2 turu bitirdiyse
-        if (p2RoundScore > p1RoundScore) {
-            gameMessageElem.textContent += ` Can'ın (${p2RoundScore}) puanı Ayşe'nin (${p1RoundScore}) puanından yüksek olduğu için Can'ın tur puanı ikiye katlandı! `;
-            p2RoundScore *= 2;
-        }
-    }
 
-    player1TotalScore += p1RoundScore;
-    player2TotalScore += p2RoundScore;
+        player1TotalScore += p1RoundScore;
+        player2TotalScore += p2RoundScore;
 
-    player1ScoreElem.textContent = p1RoundScore;
-    player2ScoreElem.textContent = p2RoundScore;
-    player1TotalScoreElem.textContent = player1TotalScore;
-    player2TotalScoreElem.textContent = player2TotalScore;
+        player1ScoreElem.textContent = p1RoundScore;
+        player2ScoreElem.textContent = p2RoundScore;
+        player1TotalScoreElem.textContent = player1TotalScore;
+        player2TotalScoreElem.textContent = player2TotalScore;
 
-    checkGameOver();
+        checkGameOver();
+    }, 1000);
 }
 
 // Genel Oyun Bitiş Kontrolü
