@@ -343,7 +343,7 @@ discardDeckTopCardElem.addEventListener('click', () => {
         updateDiscardDeck();
         gameMessageElem.textContent = "Çektiğin kartı attın. Şimdi kendi kapalı kartlarından BİRİNİ AÇMAK ZORUNDASIN.";
         gameState = 'forcing-open-card'; // Kapalı kart açmaya zorla
-        updateBoards(); // Kapalı kartların tıklanabilir olmasını sağlamak için boardu güncelle
+        updateBoards(); // Kapalı kartların tıklanabilmesini sağlamak için boardu güncelle
     } else if (discardPile.length === 0) {
         gameMessageElem.textContent = "Atma destesi boş!";
     } else {
@@ -397,10 +397,12 @@ function replaceCard(boardIndex, cardData) {
 
     checkIfAllCardsOpenAfterMove(); // Tur bitirme koşulunu kontrol et
 
+    checkIfBothBoardsOpen(); // <-- EKLENDİ
+
     // Eğer tur sonu durumu tetiklenmediyse normal oyuncu değiştirme
     if (gameState !== 'round-end-pending-current-player-turn') {
         setTimeout(() => {
-            if (gameState !== 'round-end-pending-current-player-turn') {
+            if (gameState !== 'round-end-pending-current_player_turn') {
                 switchPlayer();
             }
         }, 500);
@@ -420,6 +422,8 @@ function openSpecificCard(boardIndex) {
 
         checkIfAllCardsOpenAfterMove(); // Tur bitirme koşulunu kontrol et
 
+        checkIfBothBoardsOpen(); // <-- EKLENDİ
+
         // Son hamle durumunda ise turu bitir
         if (gameState === 'round-end-pending-other-player-turn') {
             setTimeout(() => {
@@ -427,15 +431,15 @@ function openSpecificCard(boardIndex) {
             }, 500);
         }
         // Eğer tur sonu durumu tetiklenmediyse normal oyuncu değiştirme
-        else if (gameState !== 'round-end-pending-current-player-turn') {
+        else if (gameState !== 'round-end-pending-current_player_turn') {
             setTimeout(() => {
-                if (gameState !== 'round-end-pending-current-player-turn') {
+                if (gameState !== 'round-end-pending-current_player_turn') {
                     switchPlayer();
                 }
             }, 500);
         }
     } else {
-        gameMessageElem.textContent = "Zaten açık veya kaldırılmış bir kartı seçtin. Kapalı bir kart seçmelisin.";
+        gameMessageElem.textContent = "Zaten açık veya kaldırılmış bir kartı seçtin. Kapalı bir kart seçmalısın.";
     }
 }
 
@@ -484,8 +488,24 @@ function checkIfAllCardsOpenAfterMove() {
     if (allCardsOpen && !roundEndedByOpeningAllCards) {
         roundEndingPlayer = currentPlayer;
         roundEndedByOpeningAllCards = true;
-        gameMessageElem.textContent = `Oyuncu ${currentPlayer + 1} tüm kartlarını açtı! Diğer oyuncu(lar) son hamlesini yapacak.`;
-        gameState = 'round-end-pending-current-player-turn'; // Bu oyuncu turu bitirdi, sıra diğerine geçecek
+        gameMessageElem.textContent = `Oyuncu ${currentPlayer + 1} tüm kartlarını açtı! Diğer oyuncu son hamlesini yapacak.`;
+
+        // Switch to the other player and set correct state
+        currentPlayer = currentPlayer === 0 ? 1 : 0;
+        gameState = 'round-end-pending-other-player-turn';
+        updateBoards();
+    }
+
+    checkIfBothBoardsOpen();
+}
+
+function checkIfBothBoardsOpen() {
+    const allOpen1 = player1Board.every(card => card.faceUp || card.isRemoved);
+    const allOpen2 = player2Board.every(card => card.faceUp || card.isRemoved);
+    if (allOpen1 && allOpen2) {
+        setTimeout(() => {
+            endRound();
+        }, 500);
     }
 }
 
@@ -517,7 +537,7 @@ function endRound() {
             }
         } else { // Oyuncu 2 turu bitirdiyse
             if (p2RoundScore > p1RoundScore) {
-                gameMessageElem.textContent += ` Can'ın (${p2RoundScore}) puanı Ayşe'nin (${p1RoundScore}) puanından yüksek olduğu için Can'ın tur puanı ikiye katlandı! `;
+                gameMessageElem.textContent += ` Can'ın (${p2RoundScore}) puanı Ayşe'nın (${p1RoundScore}) puanından yüksek olduğu için Can'ın tur puanı ikiye katlandı! `;
                 p2RoundScore *= 2;
             }
         }
