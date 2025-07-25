@@ -86,7 +86,7 @@ function openRandomCards(board, count) {
 }
 
 // Kartları HTML'e Render Et
-function renderBoard(board, element, isCurrentPlayer) {
+function renderBoard(board, element, isActive) {
     element.innerHTML = '';
     board.forEach((card, index) => {
         const cardDiv = document.createElement('div');
@@ -112,13 +112,8 @@ function renderBoard(board, element, isCurrentPlayer) {
             cardDiv.classList.remove('negative', 'zero');
         }
 
-        // --- GÜNCEL KART TIKLANABİLİRLİĞİ MANTIĞI ---
-        // Sadece mevcut oyuncu kendi kartlarına tıklayabilir
-        // Kart kaldırılmışsa tıklanamaz
-        if (isCurrentPlayer && !card.isRemoved) {
-            // Hamle yapma hakları olan durumlarda kartlara tıklanabilir olmalı.
-            // Bu, 'card-drawn' (değişim için), 'forcing-open-card' (açmaya zorlama)
-            // veya 'round-end-pending-other-player-turn' (son hamlede kapalı kart açma) durumlarını kapsar.
+        // Sadece aktif oyuncu veya son hamle hakkı olan oyuncu tıklayabilmeli
+        if (isActive && !card.isRemoved) {
             if (
                 (drawnCard !== null && gameState === 'card-drawn') ||
                 (drawnCard === null && gameState === 'forcing-open-card' && !card.faceUp) ||
@@ -133,8 +128,12 @@ function renderBoard(board, element, isCurrentPlayer) {
 
 // Tahtaları Güncelle
 function updateBoards() {
-    renderBoard(player1Board, player1BoardElem, currentPlayer === 0);
-    renderBoard(player2Board, player2BoardElem, currentPlayer === 1);
+    // Son hamle durumunda, sadece son hamle hakkı olan oyuncunun kartları tıklanabilir olmalı
+    const isLastMoveP1 = gameState === 'round-end-pending-other-player-turn' && currentPlayer === 0;
+    const isLastMoveP2 = gameState === 'round-end-pending-other-player-turn' && currentPlayer === 1;
+
+    renderBoard(player1Board, player1BoardElem, currentPlayer === 0 || isLastMoveP1);
+    renderBoard(player2Board, player2BoardElem, currentPlayer === 1 || isLastMoveP2);
 }
 
 // Atma Destesini Güncelle
@@ -504,7 +503,10 @@ function checkIfAllCardsOpenAfterMove() {
 function checkIfBothBoardsOpen() {
     const allOpen1 = player1Board.every(card => card.faceUp || card.isRemoved);
     const allOpen2 = player2Board.every(card => card.faceUp || card.isRemoved);
-    if (allOpen1 && allOpen2) {
+
+    // Sadece son hamle DURUMUNDA otomatik bitirme YAPMA!
+    // Son hamle durumunda, oyuncu bir hamle yapınca openSpecificCard veya replaceCard zaten endRound çağırıyor.
+    if (allOpen1 && allOpen2 && gameState !== 'round-end-pending-other-player-turn') {
         setTimeout(() => {
             endRound();
         }, 500);
