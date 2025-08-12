@@ -1196,8 +1196,26 @@
         dealCards();
         updateBoards();
         updateScores();
-        currentPlayer = 0;
-        gameMessageElem.innerHTML = `${player1Name} başlıyor! Kart çek veya atma destesinden al.`;
+
+        // Tur başlangıcını belirle: açık kart toplamı büyük olan başlar
+        const p1StartSum = player1Board.filter(card => card.faceUp).reduce((sum, card) => sum + card.value, 0);
+        const p2StartSum = player2Board.filter(card => card.faceUp).reduce((sum, card) => sum + card.value, 0);
+
+        let startMessage = "";
+        if (p1StartSum > p2StartSum) {
+            currentPlayer = 0;
+            startMessage = `${player1Name} başlıyor (${p1StartSum} > ${p2StartSum})!`;
+        } else if (p2StartSum > p1StartSum) {
+            currentPlayer = 1;
+            startMessage = `${player2Name} başlıyor (${p2StartSum} > ${p1StartSum})!`;
+        } else {
+            // Eşitse rastgele seç
+            currentPlayer = Math.floor(Math.random() * 2);
+            const startingPlayer = currentPlayer === 0 ? player1Name : player2Name;
+            startMessage = `Başlangıç eşit (${p1StartSum}), ${startingPlayer} rastgele seçildi!`;
+        }
+
+        gameMessageElem.innerHTML = `${startMessage} Kart çek veya atma destesinden al.`;
         startGameBtn.disabled = true;
         startGameBtn.textContent = 'OYUN DEVAM EDİYOR';
         gameState = 'turn-start';
@@ -1289,7 +1307,6 @@
         showToast(`Kart değiştirildi: ${replacedWith}`);
 
         checkIfAllCardsOpenAfterMove();
-        checkIfBothBoardsOpen();
 
         if (gameState !== 'round-end-pending-current-player-turn') {
             setTimeout(() => {
@@ -1314,11 +1331,10 @@
             showToast(`Kart açıldı: ${cardValue}`);
 
             checkIfAllCardsOpenAfterMove();
-            checkIfBothBoardsOpen();
 
             if (gameState === 'round-end-pending-other-player-turn') {
                 setTimeout(() => {
-                    endRound();
+                    switchPlayer();
                 }, 1000);
             } else if (gameState !== 'round-end-pending-current_player_turn') {
                 setTimeout(() => {
@@ -1376,33 +1392,21 @@
         if (allCardsOpen && !roundEndedByOpeningAllCards) {
             roundEndingPlayer = currentPlayer;
             roundEndedByOpeningAllCards = true;
+
+            // Sadece mesaj göster, diğer oyuncuya geçiş yapma
             gameMessageElem.innerHTML = `🏁 ${currentPlayerName} tüm kartlarını açtı! ${otherPlayerName} son hamlesini yapacak.`;
             showToast(`${currentPlayerName} tüm kartlarını açtı!`);
 
-            // Diğer oyuncuya son hamle hakkı ver (düzeltme)
-            currentPlayer = 1 - currentPlayer;
+            // Oyun durumunu güncelle
             gameState = 'round-end-pending-other-player-turn';
             updateBoards();
-        }
-
-        checkIfBothBoardsOpen();
-    }
-
-    function checkIfBothBoardsOpen() {
-        const allOpen1 = player1Board.every(card => card.faceUp || card.isRemoved);
-        const allOpen2 = player2Board.every(card => card.faceUp || card.isRemoved);
-
-        if (allOpen1 && allOpen2 && gameState !== 'round-end-pending-other-player-turn') {
-            setTimeout(() => {
-                endRound();
-            }, 1000);
         }
     }
 
     function endRound() {
         gameMessageElem.innerHTML = "🧮 Tüm kartlar açıldı, puanlar hesaplanıyor...";
 
-        // Sadece kapalı kartları aç (diğer oyuncunun kartlarını otomatik açma)
+        // Tüm kapalı kartları aç
         [player1Board, player2Board].forEach((board) => {
             board.forEach(card => {
                 if (!card.faceUp && !card.isRemoved) {
