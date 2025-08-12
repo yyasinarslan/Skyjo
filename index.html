@@ -3,45 +3,1198 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Skyjo Basit Oyun</title>
-    <link rel="stylesheet" href="style.css">
+    <title>Skyjo - Kart Oyunu</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #ffffff;
+            overflow-x: auto;
+        }
+
+        .header {
+            text-align: center;
+            padding: 20px 0;
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            font-weight: 700;
+            color: #ffffff;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            margin-bottom: 5px;
+        }
+
+        .header .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+            font-weight: 400;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .player-area {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            width: 380px;
+            min-height: 500px;
+            transition: all 0.3s ease;
+        }
+
+        .player-area.active {
+            border: 2px solid #4ade80;
+            box-shadow: 0 0 20px rgba(74, 222, 128, 0.4), 0 8px 32px rgba(0, 0, 0, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .player-header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .player-header h2 {
+            font-size: 1.4em;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #ffffff;
+        }
+
+        .player-status {
+            font-size: 0.9em;
+            opacity: 0.8;
+            padding: 4px 12px;
+            background: rgba(74, 222, 128, 0.2);
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 5px;
+            border: 1px solid rgba(74, 222, 128, 0.3);
+        }
+
+        .player-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card {
+            width: 70px;
+            height: 100px;
+            background: linear-gradient(145deg, #f8fafc, #e2e8f0);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.4em;
+            font-weight: 700;
+            color: #1e293b;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .card:hover::before {
+            left: 100%;
+        }
+
+        .card:hover {
+            transform: translateY(-8px) scale(1.05);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+            border-color: rgba(74, 222, 128, 0.6);
+        }
+
+        .card.face-down {
+            background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+            color: transparent;
+            border-color: #1e40af;
+        }
+
+        .card.face-down::after {
+            content: '?';
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1.8em;
+            font-weight: 800;
+        }
+
+        .card.face-up {
+            background: linear-gradient(145deg, #f8fafc, #e2e8f0);
+            color: #1e293b;
+            border-color: #cbd5e1;
+        }
+
+        .card.negative {
+            background: linear-gradient(145deg, #ef4444, #dc2626);
+            color: #ffffff;
+            border-color: #b91c1c;
+        }
+
+        .card.zero {
+            background: linear-gradient(145deg, #fbbf24, #f59e0b);
+            color: #ffffff;
+            border-color: #d97706;
+        }
+
+        .card.selected {
+            border: 3px solid #4ade80;
+            box-shadow: 0 0 20px rgba(74, 222, 128, 0.6);
+            transform: scale(1.1);
+        }
+
+        .card.removed {
+            background: linear-gradient(145deg, #6b7280, #4b5563);
+            border-color: #374151;
+            color: transparent;
+            cursor: default;
+            opacity: 0.5;
+            transform: scale(0.9);
+        }
+
+        .card.removed::after {
+            content: '✓';
+            color: #10b981;
+            font-size: 1.5em;
+        }
+
+        .card.clickable {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); }
+            50% { box-shadow: 0 4px 12px rgba(74, 222, 128, 0.4); }
+        }
+
+        .middle-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 25px;
+            width: 280px;
+            padding: 20px;
+        }
+
+        .deck-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .deck {
+            width: 100px;
+            height: 140px;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.85em;
+            font-weight: 600;
+            position: relative;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .deck:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .draw-deck {
+            background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+            color: #ffffff;
+            border: 2px solid #1e40af;
+        }
+
+        .draw-deck::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: -3px;
+            right: -3px;
+            bottom: -3px;
+            background: linear-gradient(145deg, #60a5fa, #2563eb);
+            border-radius: 15px;
+            z-index: -1;
+        }
+
+        .discard-deck {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            color: rgba(255, 255, 255, 0.7);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #discard-top-card {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90px;
+            height: 130px;
+            border-radius: 12px;
+            margin: 0;
+        }
+
+        .game-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            font-weight: 600;
+            background: linear-gradient(145deg, #10b981, #059669);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        button:hover::before {
+            left: 100%;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: linear-gradient(145deg, #6b7280, #4b5563);
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .game-message {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            font-size: 1em;
+            font-weight: 500;
+            color: #ffffff;
+            max-width: 400px;
+            line-height: 1.5;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .player-info {
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+            padding: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .player-info p {
+            margin: 8px 0;
+            font-size: 0.95em;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .score {
+            font-weight: 700;
+            font-size: 1.1em;
+            color: #4ade80;
+            background: rgba(74, 222, 128, 0.1);
+            padding: 4px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(74, 222, 128, 0.2);
+        }
+
+        .deck-label {
+            font-size: 0.75em;
+            text-align: center;
+            margin-bottom: 5px;
+            opacity: 0.8;
+        }
+
+        @media (max-width: 1200px) {
+            .game-container {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .player-area {
+                width: 100%;
+                max-width: 400px;
+            }
+
+            .middle-area {
+                width: 100%;
+                max-width: 400px;
+                order: 2;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .player-board {
+                gap: 6px;
+                padding: 10px;
+            }
+
+            .card {
+                width: 60px;
+                height: 85px;
+                font-size: 1.2em;
+            }
+
+            .deck {
+                width: 85px;
+                height: 120px;
+            }
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(145deg, #10b981, #059669);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 12px;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .game-over-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .game-over-modal.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: linear-gradient(145deg, #667eea, #764ba2);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            transform: scale(0.8);
+            transition: transform 0.3s ease;
+        }
+
+        .game-over-modal.show .modal-content {
+            transform: scale(1);
+        }
+
+        .winner-text {
+            font-size: 2.5em;
+            font-weight: 700;
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, #ffd700, #ffed4a);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+    </style>
 </head>
 <body>
-<h1>Skyjo Basit Oyun</h1>
+<div class="header">
+    <h1>🃏 SKYJO</h1>
+    <div class="subtitle">Modern Kart Oyunu</div>
+</div>
 
 <div class="game-container">
     <div class="player-area" id="player1-area">
-        <h2>Oyuncu 1 ()</h2>
-        <div class="player-board" id="player1-board">
+        <div class="player-header">
+            <h2>🎮 Oyuncu 1</h2>
+            <div class="player-status" id="player1-status">Bekliyor</div>
         </div>
+        <div class="player-board" id="player1-board"></div>
         <div class="player-info">
-            <p>Mevcut Tur Puanı: <span id="player1-score">0</span></p>
-            <p>Toplam Puan: <span id="player1-total-score">0</span></p> </div>
+            <p>Mevcut Tur: <span class="score" id="player1-score">0</span></p>
+            <p>Toplam Puan: <span class="score" id="player1-total-score">0</span></p>
+        </div>
     </div>
 
     <div class="middle-area">
         <div class="deck-container">
             <div class="deck draw-deck" id="draw-deck">
-                <span>Çekme Destesi</span>
+                <div class="deck-label">ÇEKME DESTESİ</div>
+                <div>🎴</div>
+                <div style="font-size: 0.7em; margin-top: 5px;" id="deck-count">150</div>
             </div>
             <div class="deck discard-deck" id="discard-deck">
+                <div class="deck-label">ATMA DESTESİ</div>
                 <div class="card face-up" id="discard-top-card"></div>
             </div>
         </div>
-        <button id="startGameBtn">Oyunu Başlat</button>
-        <p id="game-message">Oyunu başlatmak için tıkla!</p>
+
+        <div class="game-controls">
+            <button id="startGameBtn">🚀 OYUNU BAŞLAT</button>
+            <div class="game-message" id="game-message">
+                Skyjo oyununa hoş geldin! Oyunu başlatmak için butona tıkla.
+            </div>
+        </div>
     </div>
 
     <div class="player-area" id="player2-area">
-        <h2>Oyuncu 2 ()</h2>
-        <div class="player-board" id="player2-board">
+        <div class="player-header">
+            <h2>🎯 Oyuncu 2</h2>
+            <div class="player-status" id="player2-status">Bekliyor</div>
         </div>
+        <div class="player-board" id="player2-board"></div>
         <div class="player-info">
-            <p>Mevcut Tur Puanı: <span id="player2-score">0</span></p>
-            <p>Toplam Puan: <span id="player2-total-score">0</span></p> </div>
+            <p>Mevcut Tur: <span class="score" id="player2-score">0</span></p>
+            <p>Toplam Puan: <span class="score" id="player2-total-score">0</span></p>
+        </div>
     </div>
 </div>
 
-<script src="script.js"></script>
+<div class="game-over-modal" id="game-over-modal">
+    <div class="modal-content">
+        <div class="winner-text" id="winner-text">🏆 OYUN BİTTİ!</div>
+        <div id="final-scores" style="font-size: 1.2em; margin: 20px 0;"></div>
+        <button onclick="closeGameOverModal()">Yeni Oyun</button>
+    </div>
+</div>
+
+<script>
+    // Temel Oyun Değişkenleri
+    let deck = [];
+    let player1Board = [];
+    let player2Board = [];
+    let discardPile = [];
+    let currentPlayer = 0;
+    let gameState = 'initial-load';
+    let drawnCard = null;
+    let roundEndingPlayer = null;
+    let roundEndedByOpeningAllCards = false;
+
+    // HTML Elementleri
+    const player1BoardElem = document.getElementById('player1-board');
+    const player2BoardElem = document.getElementById('player2-board');
+    const player1ScoreElem = document.getElementById('player1-score');
+    const player2ScoreElem = document.getElementById('player2-score');
+    const player1TotalScoreElem = document.getElementById('player1-total-score');
+    const player2TotalScoreElem = document.getElementById('player2-total-score');
+    const player1StatusElem = document.getElementById('player1-status');
+    const player2StatusElem = document.getElementById('player2-status');
+    const player1AreaElem = document.getElementById('player1-area');
+    const player2AreaElem = document.getElementById('player2-area');
+    const drawDeckElem = document.getElementById('draw-deck');
+    const discardDeckTopCardElem = document.getElementById('discard-top-card');
+    const startGameBtn = document.getElementById('startGameBtn');
+    const gameMessageElem = document.getElementById('game-message');
+    const deckCountElem = document.getElementById('deck-count');
+    const gameOverModal = document.getElementById('game-over-modal');
+
+    let player1TotalScore = 0;
+    let player2TotalScore = 0;
+
+    // Toast bildirimi göster
+    function showToast(message) {
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.textContent = message;
+        document.body.appendChild(toast);
+
+        setTimeout(() => toast.classList.add('show'), 100);
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => document.body.removeChild(toast), 300);
+        }, 3000);
+    }
+
+    // Oyuncu durumunu güncelle
+    function updatePlayerStatus() {
+        const player1Status = player1StatusElem;
+        const player2Status = player2StatusElem;
+        const player1Area = player1AreaElem;
+        const player2Area = player2AreaElem;
+
+        // Tüm alanlardan active class'ını kaldır
+        player1Area.classList.remove('active');
+        player2Area.classList.remove('active');
+
+        if (gameState === 'initial-load' || gameState === 'game-over') {
+            player1Status.textContent = 'Bekliyor';
+            player2Status.textContent = 'Bekliyor';
+        } else if (gameState === 'round-end-pending-other-player-turn') {
+            if (currentPlayer === 0) {
+                player1Status.textContent = '🎯 Son Hamle';
+                player2Status.textContent = 'Bekliyor';
+                player1Area.classList.add('active');
+            } else {
+                player1Status.textContent = 'Bekliyor';
+                player2Status.textContent = '🎯 Son Hamle';
+                player2Area.classList.add('active');
+            }
+        } else {
+            if (currentPlayer === 0) {
+                player1Status.textContent = '⚡ Sırada';
+                player2Status.textContent = 'Bekliyor';
+                player1Area.classList.add('active');
+            } else {
+                player1Status.textContent = 'Bekliyor';
+                player2Status.textContent = '⚡ Sırada';
+                player2Area.classList.add('active');
+            }
+        }
+    }
+
+    // Kart Destesini Oluştur
+    function createDeck() {
+        deck = [];
+        const cardValues = [-2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+        const cardCounts = {
+            '-2': 5, '-1': 10, '0': 15,
+            '1': 10, '2': 10, '3': 10, '4': 10,
+            '5': 10, '6': 10, '7': 10, '8': 10,
+            '9': 10, '10': 10, '11': 10, '12': 10
+        };
+
+        for (const val of cardValues) {
+            for (let i = 0; i < cardCounts[val.toString()]; i++) {
+                deck.push(val);
+            }
+        }
+        shuffleDeck();
+        updateDeckCount();
+    }
+
+    // Deste sayısını güncelle
+    function updateDeckCount() {
+        deckCountElem.textContent = deck.length;
+    }
+
+    function shuffleDeck() {
+        for (let i = deck.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [deck[i], deck[j]] = [deck[j], deck[i]];
+        }
+    }
+
+    function dealCards() {
+        player1Board = Array(12).fill(null).map(() => ({ value: deck.pop(), faceUp: false, index: -1, isRemoved: false }));
+        player2Board = Array(12).fill(null).map(() => ({ value: deck.pop(), faceUp: false, index: -1, isRemoved: false }));
+
+        player1Board.forEach((card, i) => card.index = i);
+        player2Board.forEach((card, i) => card.index = i);
+
+        openRandomCards(player1Board, 2);
+        openRandomCards(player2Board, 2);
+
+        discardPile = [deck.pop()];
+        updateDiscardDeck();
+        updateDeckCount();
+    }
+
+    function openRandomCards(board, count) {
+        let openedCount = 0;
+        while (openedCount < count) {
+            const randomIndex = Math.floor(Math.random() * board.length);
+            if (!board[randomIndex].faceUp) {
+                board[randomIndex].faceUp = true;
+                openedCount++;
+            }
+        }
+    }
+
+    function renderBoard(board, element, isActive) {
+        element.innerHTML = '';
+        board.forEach((card, index) => {
+            const cardDiv = document.createElement('div');
+            cardDiv.classList.add('card');
+            cardDiv.dataset.index = index;
+
+            if (card.isRemoved) {
+                cardDiv.classList.add('removed');
+                cardDiv.textContent = '';
+            } else if (card.faceUp) {
+                cardDiv.classList.add('face-up');
+                cardDiv.textContent = card.value;
+                if (card.value < 0) cardDiv.classList.add('negative');
+                else if (card.value === 0) cardDiv.classList.add('zero');
+                else {
+                    cardDiv.classList.remove('negative', 'zero');
+                }
+            } else {
+                cardDiv.classList.add('face-down');
+                cardDiv.textContent = '';
+                cardDiv.classList.remove('negative', 'zero');
+            }
+
+            // Tıklanabilir kartları belirle
+            if (isActive && !card.isRemoved) {
+                if (
+                    (drawnCard !== null && gameState === 'card-drawn') ||
+                    (drawnCard === null && gameState === 'forcing-open-card' && !card.faceUp) ||
+                    (drawnCard === null && gameState === 'round-end-pending-other-player-turn' && !card.faceUp)
+                ) {
+                    cardDiv.classList.add('clickable');
+                    cardDiv.addEventListener('click', () => handleCardClick(cardDiv, card, index));
+                }
+            }
+            element.appendChild(cardDiv);
+        });
+    }
+
+    function updateBoards() {
+        const isLastMoveP1 = gameState === 'round-end-pending-other-player-turn' && currentPlayer === 0;
+        const isLastMoveP2 = gameState === 'round-end-pending-other-player-turn' && currentPlayer === 1;
+
+        renderBoard(player1Board, player1BoardElem, currentPlayer === 0 || isLastMoveP1);
+        renderBoard(player2Board, player2BoardElem, currentPlayer === 1 || isLastMoveP2);
+        updatePlayerStatus();
+    }
+
+    function updateDiscardDeck() {
+        if (discardPile.length > 0) {
+            const topCard = discardPile[discardPile.length - 1];
+            discardDeckTopCardElem.textContent = topCard;
+            discardDeckTopCardElem.classList.remove('face-down');
+            discardDeckTopCardElem.classList.add('face-up');
+            if (topCard < 0) discardDeckTopCardElem.classList.add('negative');
+            else discardDeckTopCardElem.classList.remove('negative');
+            if (topCard === 0) discardDeckTopCardElem.classList.add('zero');
+            else discardDeckTopCardElem.classList.remove('zero');
+        } else {
+            discardDeckTopCardElem.textContent = '';
+            discardDeckTopCardElem.classList.remove('face-up', 'negative', 'zero');
+            discardDeckTopCardElem.classList.add('face-down');
+        }
+    }
+
+    function calculateCurrentBoardScore(board) {
+        let score = 0;
+        const boardMatrix = [];
+        for (let i = 0; i < 3; i++) {
+            boardMatrix.push([]);
+            for (let j = 0; j < 4; j++) {
+                const cardIndex = i * 4 + j;
+                boardMatrix[i].push(board[cardIndex].isRemoved ? null : (board[cardIndex].faceUp ? board[cardIndex].value : null));
+            }
+        }
+
+        for (let j = 0; j < 4; j++) {
+            const colValues = [boardMatrix[0][j], boardMatrix[1][j], boardMatrix[2][j]];
+            let allColCardsAreOpenAndSame = true;
+            let firstVal = null;
+
+            if (colValues[0] !== null) {
+                firstVal = colValues[0];
+            } else {
+                allColCardsAreOpenAndSame = false;
+            }
+
+            for(let i = 1; i < 3; i++) {
+                if (colValues[i] === null || colValues[i] !== firstVal) {
+                    allColCardsAreOpenAndSame = false;
+                    break;
+                }
+            }
+
+            if (allColCardsAreOpenAndSame && firstVal !== null) {
+                // Sütun kaldırıldı, 0 puan
+            } else {
+                colValues.forEach(val => {
+                    if (val !== null) {
+                        score += val;
+                    }
+                });
+            }
+        }
+        return score;
+    }
+
+    function calculateRoundScore(board) {
+        let roundScore = 0;
+        const boardMatrix = [];
+        for (let i = 0; i < 3; i++) {
+            boardMatrix.push([]);
+            for (let j = 0; j < 4; j++) {
+                const cardIndex = i * 4 + j;
+                boardMatrix[i].push(board[cardIndex].isRemoved ? null : board[cardIndex].value);
+            }
+        }
+
+        for (let j = 0; j < 4; j++) {
+            const colValues = [boardMatrix[0][j], boardMatrix[1][j], boardMatrix[2][j]];
+            let allColCardsAreSame = true;
+            let firstVal = null;
+
+            if (colValues[0] !== null) {
+                firstVal = colValues[0];
+            } else {
+                allColCardsAreSame = false;
+            }
+
+            for(let i = 1; i < 3; i++) {
+                if (colValues[i] === null || colValues[i] !== firstVal) {
+                    allColCardsAreSame = false;
+                    break;
+                }
+            }
+
+            if (allColCardsAreSame && firstVal !== null) {
+                // Sütun kaldırıldı, 0 puan
+            } else {
+                colValues.forEach(val => {
+                    if (val !== null) {
+                        roundScore += val;
+                    }
+                });
+            }
+        }
+        return roundScore;
+    }
+
+    function updateScores() {
+        player1ScoreElem.textContent = calculateCurrentBoardScore(player1Board);
+        player2ScoreElem.textContent = calculateCurrentBoardScore(player2Board);
+        player1TotalScoreElem.textContent = player1TotalScore;
+        player2TotalScoreElem.textContent = player2TotalScore;
+    }
+
+    function switchPlayer() {
+        if (gameState === 'round-end-pending-other-player-turn') {
+            endRound();
+        } else if (gameState === 'round-end-pending-current-player-turn') {
+            currentPlayer = 1 - currentPlayer;
+            gameMessageElem.innerHTML = `🎯 Oyuncu ${currentPlayer + 1} son hamlesini yapıyor!`;
+            gameState = 'round-end-pending-other-player-turn';
+            resetTurnState();
+            updateBoards();
+        } else {
+            currentPlayer = 1 - currentPlayer;
+            gameMessageElem.innerHTML = `⚡ Sıra Oyuncu ${currentPlayer + 1}'de! Kart çek veya atma destesinden al.`;
+            gameState = 'turn-start';
+            resetTurnState();
+            updateBoards();
+        }
+    }
+
+    function resetTurnState() {
+        drawnCard = null;
+        document.querySelectorAll('.card.selected').forEach(card => card.classList.remove('selected'));
+    }
+
+    // Oyuna Başla
+    startGameBtn.addEventListener('click', () => {
+        if (gameState === 'initial-load' || gameState === 'game-over' || gameState === 'waiting-for-start' || gameState === 'round-ended-and-waiting-new-round') {
+            startGame();
+        }
+    });
+
+    function startGame() {
+        if (gameState === 'initial-load' || gameState === 'game-over') {
+            player1TotalScore = 0;
+            player2TotalScore = 0;
+            player1TotalScoreElem.textContent = 0;
+            player2TotalScoreElem.textContent = 0;
+        }
+        player1ScoreElem.textContent = 0;
+        player2ScoreElem.textContent = 0;
+
+        createDeck();
+        dealCards();
+        updateBoards();
+        updateScores();
+        currentPlayer = 0;
+        gameMessageElem.innerHTML = `🎮 Oyuncu ${currentPlayer + 1} başlıyor! Kart çek veya atma destesinden al.`;
+        startGameBtn.disabled = true;
+        startGameBtn.textContent = '🎮 OYUN DEVAM EDİYOR';
+        gameState = 'turn-start';
+        roundEndingPlayer = null;
+        roundEndedByOpeningAllCards = false;
+        drawnCard = null;
+
+        showToast('🎉 Yeni oyun başladı!');
+    }
+
+    // Çekme Destesi
+    drawDeckElem.addEventListener('click', () => {
+        if ((gameState === 'turn-start' || gameState === 'round-end-pending-other-player-turn') && deck.length > 0) {
+            drawnCard = deck.pop();
+            updateDeckCount();
+            gameMessageElem.innerHTML = `📋 ${drawnCard} çektin. Kartınla değiştir veya atma destesine at ve kapalı kart aç.`;
+            gameState = 'card-drawn';
+            updateBoards();
+            showToast(`Kart çekildi: ${drawnCard}`);
+        } else if (deck.length === 0) {
+            gameMessageElem.innerHTML = "❌ Çekme destesi boş!";
+            showToast('Çekme destesi boş!');
+        } else {
+            gameMessageElem.innerHTML = "⚠️ Şu an desteden kart çekemezsin.";
+        }
+    });
+
+    // Atma Destesi
+    discardDeckTopCardElem.addEventListener('click', () => {
+        if ((gameState === 'turn-start' || gameState === 'round-end-pending-other-player-turn') && discardPile.length > 0) {
+            drawnCard = discardPile.pop();
+            gameMessageElem.innerHTML = `♻️ Atma destesinden ${drawnCard} aldın. Kendi kartınla değiştir.`;
+            gameState = 'card-drawn';
+            updateDiscardDeck();
+            updateBoards();
+            showToast(`Atma destesinden alındı: ${drawnCard}`);
+        } else if (gameState === 'card-drawn' && drawnCard !== null) {
+            discardPile.push(drawnCard);
+            const discardedCard = drawnCard;
+            drawnCard = null;
+            updateDiscardDeck();
+            gameMessageElem.innerHTML = "🎯 Kartı attın. Şimdi kapalı kartlarından birini açmalısın!";
+            gameState = 'forcing-open-card';
+            updateBoards();
+            showToast(`Kart atıldı: ${discardedCard}`);
+        } else if (discardPile.length === 0) {
+            gameMessageElem.innerHTML = "❌ Atma destesi boş!";
+        } else {
+            gameMessageElem.innerHTML = "⚠️ Şu an atma destesinden kart alamıyorsun.";
+        }
+    });
+
+    function handleCardClick(cardDiv, cardData, index) {
+        let activeBoard = currentPlayer === 0 ? player1Board : player2Board;
+
+        if (cardData.isRemoved) {
+            gameMessageElem.innerHTML = "❌ Bu kart zaten kaldırıldı!";
+            return;
+        }
+
+        if (drawnCard !== null && gameState === 'card-drawn') {
+            replaceCard(index, cardData);
+        } else if (drawnCard === null && gameState === 'forcing-open-card' && !cardData.faceUp) {
+            openSpecificCard(index);
+        } else if (drawnCard === null && gameState === 'round-end-pending-other-player-turn' && !cardData.faceUp) {
+            openSpecificCard(index);
+        } else {
+            gameMessageElem.innerHTML = "⚠️ Önce desteden kart çek veya atma destesinden al!";
+        }
+    }
+
+    function replaceCard(boardIndex, cardData) {
+        let activeBoard = currentPlayer === 0 ? player1Board : player2Board;
+        let oldCardValue = activeBoard[boardIndex].value;
+
+        activeBoard[boardIndex].value = drawnCard;
+        activeBoard[boardIndex].faceUp = true;
+
+        discardPile.push(oldCardValue);
+        const replacedWith = drawnCard;
+        drawnCard = null;
+
+        updateBoards();
+        updateDiscardDeck();
+        updateScores();
+
+        checkAndClearColumns(activeBoard);
+        gameMessageElem.innerHTML = `✅ Kart değiştirildi! (${oldCardValue} → ${replacedWith})`;
+        showToast(`Kart değiştirildi: ${replacedWith}`);
+
+        checkIfAllCardsOpenAfterMove();
+        checkIfBothBoardsOpen();
+
+        if (gameState !== 'round-end-pending-current-player-turn') {
+            setTimeout(() => {
+                if (gameState !== 'round-end-pending-current_player_turn') {
+                    switchPlayer();
+                }
+            }, 1000);
+        }
+    }
+
+    function openSpecificCard(boardIndex) {
+        let activeBoard = currentPlayer === 0 ? player1Board : player2Board;
+
+        if (!activeBoard[boardIndex].faceUp && !activeBoard[boardIndex].isRemoved) {
+            activeBoard[boardIndex].faceUp = true;
+            const cardValue = activeBoard[boardIndex].value;
+            updateBoards();
+            updateScores();
+
+            checkAndClearColumns(activeBoard);
+            gameMessageElem.innerHTML = `🔓 Kart açıldı: ${cardValue}`;
+            showToast(`Kart açıldı: ${cardValue}`);
+
+            checkIfAllCardsOpenAfterMove();
+            checkIfBothBoardsOpen();
+
+            if (gameState === 'round-end-pending-other-player-turn') {
+                setTimeout(() => {
+                    endRound();
+                }, 1000);
+            } else if (gameState !== 'round-end-pending-current_player_turn') {
+                setTimeout(() => {
+                    if (gameState !== 'round-end-pending-current_player_turn') {
+                        switchPlayer();
+                    }
+                }, 1000);
+            }
+        } else {
+            gameMessageElem.innerHTML = "❌ Kapalı bir kart seçmelisin!";
+        }
+    }
+
+    function checkAndClearColumns(board) {
+        let boardChanged = false;
+        for (let j = 0; j < 4; j++) {
+            let colValues = [];
+            let allFaceUpAndNotRemoved = true;
+            let cardsInColumn = [];
+
+            for (let i = 0; i < 3; i++) {
+                const cardIndex = i * 4 + j;
+                cardsInColumn.push(board[cardIndex]);
+
+                if (board[cardIndex].isRemoved || !board[cardIndex].faceUp) {
+                    allFaceUpAndNotRemoved = false;
+                    break;
+                }
+                colValues.push(board[cardIndex].value);
+            }
+
+            if (allFaceUpAndNotRemoved && colValues.length === 3 && colValues[0] === colValues[1] && colValues[1] === colValues[2]) {
+                cardsInColumn.forEach(card => {
+                    discardPile.push(card.value);
+                    card.value = null;
+                    card.faceUp = false;
+                    card.isRemoved = true;
+                });
+                boardChanged = true;
+                showToast(`🎉 Sütun ${j+1} temizlendi! (${colValues[0]})`);
+                gameMessageElem.innerHTML += ` 🎊 Sütun ${j+1} temizlendi!`;
+            }
+        }
+        if (boardChanged) {
+            updateDiscardDeck();
+            updateBoards();
+            updateScores();
+        }
+    }
+
+    function checkIfAllCardsOpenAfterMove() {
+        const activeBoard = currentPlayer === 0 ? player1Board : player2Board;
+        const allCardsOpen = activeBoard.every(card => card.faceUp || card.isRemoved);
+
+        if (allCardsOpen && !roundEndedByOpeningAllCards) {
+            roundEndingPlayer = currentPlayer;
+            roundEndedByOpeningAllCards = true;
+            gameMessageElem.innerHTML = `🏁 Oyuncu ${currentPlayer + 1} tüm kartlarını açtı! Diğer oyuncu son hamlesini yapacak.`;
+            showToast(`Oyuncu ${currentPlayer + 1} tüm kartlarını açtı!`);
+
+            currentPlayer = currentPlayer === 0 ? 1 : 0;
+            gameState = 'round-end-pending-other-player-turn';
+            updateBoards();
+        }
+
+        checkIfBothBoardsOpen();
+    }
+
+    function checkIfBothBoardsOpen() {
+        const allOpen1 = player1Board.every(card => card.faceUp || card.isRemoved);
+        const allOpen2 = player2Board.every(card => card.faceUp || card.isRemoved);
+
+        if (allOpen1 && allOpen2 && gameState !== 'round-end-pending-other-player-turn') {
+            setTimeout(() => {
+                endRound();
+            }, 1000);
+        }
+    }
+
+    function endRound() {
+        gameMessageElem.innerHTML = "🧮 Tüm kartlar açıldı, puanlar hesaplanıyor...";
+
+        [player1Board, player2Board].forEach((board) => {
+            board.forEach(card => {
+                if (!card.faceUp && !card.isRemoved) {
+                    card.faceUp = true;
+                }
+            });
+        });
+
+        updateBoards();
+        updateScores();
+
+        setTimeout(() => {
+            let p1RoundScore = calculateRoundScore(player1Board);
+            let p2RoundScore = calculateRoundScore(player2Board);
+
+            if (roundEndingPlayer === 0) {
+                if (p1RoundScore > p2RoundScore) {
+                    gameMessageElem.innerHTML += ` 💥 Oyuncu 1'in puanı daha yüksek olduğu için ikiye katlandı!`;
+                    p1RoundScore *= 2;
+                    showToast('Oyuncu 1 cezalandırıldı! (x2)');
+                }
+            } else {
+                if (p2RoundScore > p1RoundScore) {
+                    gameMessageElem.innerHTML += ` 💥 Oyuncu 2'nin puanı daha yüksek olduğu için ikiye katlandı!`;
+                    p2RoundScore *= 2;
+                    showToast('Oyuncu 2 cezalandırıldı! (x2)');
+                }
+            }
+
+            player1TotalScore += p1RoundScore;
+            player2TotalScore += p2RoundScore;
+
+            player1ScoreElem.textContent = p1RoundScore;
+            player2ScoreElem.textContent = p2RoundScore;
+            player1TotalScoreElem.textContent = player1TotalScore;
+            player2TotalScoreElem.textContent = player2TotalScore;
+
+            showToast(`Tur bitti! P1: +${p1RoundScore}, P2: +${p2RoundScore}`);
+
+            checkGameOver();
+        }, 2000);
+    }
+
+    function checkGameOver() {
+        if (player1TotalScore >= 100 || player2TotalScore >= 100) {
+            let winner = '';
+            if (player1TotalScore < player2TotalScore) {
+                winner = '🏆 Oyuncu 1';
+            } else if (player2TotalScore < player1TotalScore) {
+                winner = '🏆 Oyuncu 2';
+            } else {
+                winner = '🤝 Berabere!';
+            }
+
+            document.getElementById('winner-text').innerHTML = winner;
+            document.getElementById('final-scores').innerHTML = `
+                    <div style="display: flex; justify-content: space-between; max-width: 300px; margin: 0 auto;">
+                        <div>Oyuncu 1: <strong>${player1TotalScore}</strong></div>
+                        <div>Oyuncu 2: <strong>${player2TotalScore}</strong></div>
+                    </div>
+                `;
+
+            gameOverModal.classList.add('show');
+            startGameBtn.disabled = false;
+            startGameBtn.textContent = "🚀 YENİ OYUN BAŞLAT";
+            gameState = 'game-over';
+
+            showToast('🎉 Oyun tamamlandı!');
+        } else {
+            gameMessageElem.innerHTML += " 🔄 Yeni tur başlatılıyor!";
+            startGameBtn.disabled = false;
+            startGameBtn.textContent = "▶️ YENİ TUR BAŞLAT";
+            gameState = 'waiting-for-start';
+            roundEndingPlayer = null;
+            roundEndedByOpeningAllCards = false;
+            currentPlayer = 0;
+
+            showToast('Yeni tur hazır!');
+        }
+    }
+
+    function closeGameOverModal() {
+        gameOverModal.classList.remove('show');
+        startGame();
+    }
+
+    // İlk yükleme
+    window.onload = () => {
+        startGameBtn.disabled = false;
+        gameMessageElem.innerHTML = "🎮 Skyjo oyununa hoş geldin! Oyunu başlatmak için butona tıkla.";
+        gameState = 'initial-load';
+        updatePlayerStatus();
+    };
+</script>
 </body>
 </html>
