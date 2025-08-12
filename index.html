@@ -1352,7 +1352,6 @@
 
             if (allFaceUpAndNotRemoved && colValues.length === 3 && colValues[0] === colValues[1] && colValues[1] === colValues[2]) {
                 cardsInColumn.forEach(card => {
-                    discardPile.push(card.value);
                     card.value = null;
                     card.faceUp = false;
                     card.isRemoved = true;
@@ -1363,7 +1362,6 @@
             }
         }
         if (boardChanged) {
-            updateDiscardDeck();
             updateBoards();
             updateScores();
         }
@@ -1381,7 +1379,8 @@
             gameMessageElem.innerHTML = `🏁 ${currentPlayerName} tüm kartlarını açtı! ${otherPlayerName} son hamlesini yapacak.`;
             showToast(`${currentPlayerName} tüm kartlarını açtı!`);
 
-            currentPlayer = currentPlayer === 0 ? 1 : 0;
+            // Diğer oyuncuya son hamle hakkı ver (düzeltme)
+            currentPlayer = 1 - currentPlayer;
             gameState = 'round-end-pending-other-player-turn';
             updateBoards();
         }
@@ -1403,6 +1402,7 @@
     function endRound() {
         gameMessageElem.innerHTML = "🧮 Tüm kartlar açıldı, puanlar hesaplanıyor...";
 
+        // Sadece kapalı kartları aç (diğer oyuncunun kartlarını otomatik açma)
         [player1Board, player2Board].forEach((board) => {
             board.forEach(card => {
                 if (!card.faceUp && !card.isRemoved) {
