@@ -217,14 +217,39 @@
             flex-direction: column;
             align-items: center;
             gap: 25px;
-            width: 280px;
+            width: 400px;
             padding: 20px;
+        }
+
+        .drawn-card-area {
+            background: rgba(74, 222, 128, 0.1);
+            border: 2px solid rgba(74, 222, 128, 0.4);
+            color: #4ade80;
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(0.8);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .drawn-card-area.show {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1);
+        }
+
+        .drawn-card-area .card {
+            margin-top: 5px;
+            width: 80px;
+            height: 110px;
+            border: 3px solid #4ade80;
+            box-shadow: 0 0 15px rgba(74, 222, 128, 0.3);
         }
 
         .deck-container {
             display: flex;
-            gap: 20px;
+            gap: 15px;
             justify-content: center;
+            width: 100%;
         }
 
         .deck {
@@ -715,6 +740,12 @@
                 <div>🎴</div>
                 <div style="font-size: 0.7em; margin-top: 5px;" id="deck-count">150</div>
             </div>
+
+            <div class="deck drawn-card-area" id="drawn-card-area">
+                <div style="font-size: 0.6em; text-align: center; margin-bottom: 5px;">ÇEKİLEN KART</div>
+                <div class="card face-up" id="drawn-card-display"></div>
+            </div>
+
             <div class="deck discard-deck" id="discard-deck">
                 <div class="deck-label">ATMA DESTESİ</div>
                 <div class="card face-up" id="discard-top-card"></div>
@@ -804,6 +835,8 @@
     const player2NameElem = document.getElementById('player2-name');
     const drawDeckElem = document.getElementById('draw-deck');
     const discardDeckTopCardElem = document.getElementById('discard-top-card');
+    const drawnCardAreaElem = document.getElementById('drawn-card-area');
+    const drawnCardDisplayElem = document.getElementById('drawn-card-display');
     const startGameBtn = document.getElementById('startGameBtn');
     const gameMessageElem = document.getElementById('game-message');
     const deckCountElem = document.getElementById('deck-count');
@@ -816,6 +849,18 @@
 
     let player1TotalScore = 0;
     let player2TotalScore = 0;
+
+    function updateDrawnCardUI() {
+        if (drawnCard !== null) {
+            drawnCardDisplayElem.textContent = drawnCard;
+            drawnCardDisplayElem.classList.remove('negative', 'zero');
+            if (drawnCard < 0) drawnCardDisplayElem.classList.add('negative');
+            else if (drawnCard === 0) drawnCardDisplayElem.classList.add('zero');
+            drawnCardAreaElem.classList.add('show');
+        } else {
+            drawnCardAreaElem.classList.remove('show');
+        }
+    }
 
     // Oyuncu isimlerini güncelle
     function updatePlayerNames() {
@@ -1157,6 +1202,7 @@
 
     function resetTurnState() {
         drawnCard = null;
+        updateDrawnCardUI();
         document.querySelectorAll('.card.selected').forEach(card => card.classList.remove('selected'));
     }
 
@@ -1226,6 +1272,7 @@
         roundEndingPlayer = null;
         roundEndedByOpeningAllCards = false;
         drawnCard = null;
+        updateDrawnCardUI();
 
         showToast('🎉 Yeni oyun başladı!');
     }
@@ -1235,6 +1282,7 @@
         if ((gameState === 'turn-start' || gameState === 'round-end-pending-other-player-turn') && deck.length > 0) {
             drawnCard = deck.pop();
             updateDeckCount();
+            updateDrawnCardUI();
             gameMessageElem.innerHTML = `📋 ${drawnCard} çektin. Kartınla değiştir veya atma destesine at ve kapalı kart aç.`;
             gameState = 'card-drawn';
             updateBoards();
@@ -1251,6 +1299,7 @@
     discardDeckTopCardElem.addEventListener('click', () => {
         if ((gameState === 'turn-start' || gameState === 'round-end-pending-other-player-turn') && discardPile.length > 0) {
             drawnCard = discardPile.pop();
+            updateDrawnCardUI();
             gameMessageElem.innerHTML = `♻️ Atma destesinden ${drawnCard} aldın. Kendi kartınla değiştir.`;
             gameState = 'card-drawn';
             updateDiscardDeck();
@@ -1260,6 +1309,7 @@
             discardPile.push(drawnCard);
             const discardedCard = drawnCard;
             drawnCard = null;
+            updateDrawnCardUI();
             updateDiscardDeck();
             gameMessageElem.innerHTML = "🎯 Kartı attın. Şimdi kapalı kartlarından birini açmalısın!";
             gameState = 'forcing-open-card';
