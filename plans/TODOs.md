@@ -6,9 +6,9 @@ Bu dosya, Skyjo kart oyununun geliştirilmesi için önem sırasına göre belir
 
 ## 🔴 Kritik Öncelikli (Oyun Kuralları ve Temel Mantık)
 
-1.  **[ ] Tur Bitirme Mantığı Düzeltmesi:** Bir oyuncu tüm kartlarını açtığında, diğer oyuncunun mutlaka son bir hamle yapması (son elini dönmesi) ve ardından turun bitmesi sağlanmalı.
+1.  **[x] Tur Bitirme Mantığı Düzeltmesi:** Bir oyuncu tüm kartlarını açtığında, diğer oyuncunun mutlaka son bir hamle yapması (son elini dönmesi) ve ardından turun bitmesi sağlanmalı.
 2.  **[ ] Deste Yenileme Sistemi:** Çekme destesi bittiğinde, atma destesindeki kartlar (en üstteki hariç) karıştırılarak tekrar çekme destesi oluşturulmalı.
-3.  **[ ] Görsel Çekilen Kart Göstergesi:** Çekilen kartın `toast` veya `alert` yerine, çekme destesinin hemen yanında veya üzerinde animasyonlu bir şekilde gösterilmesi.
+3.  **[x] Görsel Çekilen Kart Göstergesi:** Çekilen kartın `toast` veya `alert` yerine, çekme destesinin hemen yanında veya üzerinde animasyonlu bir şekilde gösterilmesi.
 
 ---
 
@@ -27,7 +27,7 @@ Bu dosya, Skyjo kart oyununun geliştirilmesi için önem sırasına göre belir
 
 ## 🟢 Düşük Öncelikli / Uzun Vadeli (Modlar ve Yapı)
 
-7.  **[ ] AI / Tek Oyunculu Mod:** Bilgisayara karşı oynayabilme seçeneği (basit bir karar verme algoritması ile).
+7.  **[x] AI / Tek Oyunculu Mod:** Bilgisayara karşı oynayabilme seçeneği (basit bir karar verme algoritması ile).
 8.  **[ ] Peer-to-Peer (P2P) Multiplayer:** WebRTC veya benzeri bir teknoloji ile iki farklı cihazdan eş zamanlı oynayabilme.
 9.  **[ ] Dosya Yapısı Refaktörü (En Son):**
     -   `style.css` dosyasının doldurulup HTML'den ayrılması.

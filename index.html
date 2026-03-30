@@ -707,7 +707,14 @@
                 font-size: 0.9em;
             }
 
-            .primary-btn, .secondary-btn {
+            .secondary-btn.active {
+            background: rgba(74, 222, 128, 0.4);
+            border-color: #4ade80;
+            color: #ffffff;
+            box-shadow: 0 0 15px rgba(74, 222, 128, 0.2);
+        }
+
+        .primary-btn, .secondary-btn {
                 padding: 10px 16px;
                 font-size: 0.9em;
             }
@@ -789,10 +796,17 @@
         </div>
         <div class="input-container">
             <div class="input-group">
+                <label>Oyun Modu:</label>
+                <div style="display: flex; gap: 10px; margin-top: 10px;">
+                    <button id="pvp-mode-btn" class="secondary-btn active" style="flex: 1;">👥 2 Oyuncu</button>
+                    <button id="pve-mode-btn" class="secondary-btn" style="flex: 1;">🤖 Bilgisayara Karşı</button>
+                </div>
+            </div>
+            <div class="input-group" id="player1-input-group">
                 <label for="player1-input">Birinci Oyuncu:</label>
                 <input type="text" id="player1-input" placeholder="Oyuncu 1 ismini girin..." maxlength="15">
             </div>
-            <div class="input-group">
+            <div class="input-group" id="player2-input-group">
                 <label for="player2-input">İkinci Oyuncu:</label>
                 <input type="text" id="player2-input" placeholder="Oyuncu 2 ismini girin..." maxlength="15">
             </div>
@@ -815,6 +829,7 @@
     let drawnCard = null;
     let roundEndingPlayer = null;
     let roundEndedByOpeningAllCards = false;
+    let isVSComputer = false;
 
     // Oyuncu isimleri
     let player1Name = 'Oyuncu 1';
@@ -844,8 +859,27 @@
     const playerNamesModal = document.getElementById('player-names-modal');
     const player1Input = document.getElementById('player1-input');
     const player2Input = document.getElementById('player2-input');
+    const player1InputGroup = document.getElementById('player1-input-group');
+    const player2InputGroup = document.getElementById('player2-input-group');
+    const pvpModeBtn = document.getElementById('pvp-mode-btn');
+    const pveModeBtn = document.getElementById('pve-mode-btn');
     const startWithNamesBtn = document.getElementById('start-with-names');
     const useDefaultNamesBtn = document.getElementById('use-default-names');
+
+    // Mod seçimi
+    pvpModeBtn.addEventListener('click', () => {
+        isVSComputer = false;
+        pvpModeBtn.classList.add('active');
+        pveModeBtn.classList.remove('active');
+        player2InputGroup.style.display = 'block';
+    });
+
+    pveModeBtn.addEventListener('click', () => {
+        isVSComputer = true;
+        pveModeBtn.classList.add('active');
+        pvpModeBtn.classList.remove('active');
+        player2InputGroup.style.display = 'none';
+    });
 
     let player1TotalScore = 0;
     let player2TotalScore = 0;
@@ -884,14 +918,18 @@
     // İsimlerle oyunu başlat
     function startGameWithNames() {
         const name1 = player1Input.value.trim();
-        const name2 = player2Input.value.trim();
+        let name2 = player2Input.value.trim();
 
-        if (name1.length === 0 || name2.length === 0) {
-            showToast('❌ Lütfen her iki oyuncu için de isim girin!');
+        if (isVSComputer) {
+            name2 = '🤖 Bilgisayar';
+        }
+
+        if (name1.length === 0 || (!isVSComputer && name2.length === 0)) {
+            showToast('❌ Lütfen isim girin!');
             return;
         }
 
-        if (name1 === name2) {
+        if (name1 === name2 && !isVSComputer) {
             showToast('❌ Oyuncu isimleri farklı olmalı!');
             return;
         }
@@ -906,7 +944,7 @@
     // Varsayılan isimlerle oyunu başlat
     function startGameWithDefaultNames() {
         player1Name = 'Oyuncu 1';
-        player2Name = 'Oyuncu 2';
+        player2Name = isVSComputer ? '🤖 Bilgisayar' : 'Oyuncu 2';
         updatePlayerNames();
         hidePlayerNamesModal();
         actuallyStartGame();
@@ -1198,6 +1236,98 @@
             resetTurnState();
             updateBoards();
         }
+
+        // Eğer yeni sıra bilgisayardaysa
+        if (currentPlayer === 1 && isVSComputer && gameState !== 'game-over' && gameState !== 'round-ended-and-waiting-new-round') {
+            setTimeout(runAITurn, 1500);
+        }
+    }
+
+    function runAITurn() {
+        if (currentPlayer !== 1 || !isVSComputer) return;
+
+        const board = player2Board;
+        const topDiscard = discardPile[discardPile.length - 1];
+        
+        // 1. ADIM: Kart Seçimi (Atma mı Çekme mi?)
+        if (topDiscard !== undefined && topDiscard <= 3) {
+            // Atma destesinden al
+            drawnCard = discardPile.pop();
+            updateDiscardDeck();
+            updateDrawnCardUI();
+            gameMessageElem.innerHTML = `🤖 Bilgisayar atma destesinden ${drawnCard} aldı.`;
+            gameState = 'card-drawn';
+            
+            setTimeout(() => {
+                const bestIndex = findBestCardToReplace(board, drawnCard);
+                replaceCard(bestIndex, board[bestIndex]);
+            }, 1000);
+        } else {
+            // Çekme destesinden çek
+            if (deck.length === 0) {
+                // Deste bitmişse (henüz deste yenileme eklemedik ama hata vermesin)
+                gameMessageElem.innerHTML = "❌ Deste bitti, bilgisayar hamle yapamıyor!";
+                return;
+            }
+            drawnCard = deck.pop();
+            updateDeckCount();
+            updateDrawnCardUI();
+            gameMessageElem.innerHTML = `🤖 Bilgisayar deste çekti...`;
+            gameState = 'card-drawn';
+
+            setTimeout(() => {
+                if (drawnCard <= 4) {
+                    // İyi kart, değiştir
+                    const bestIndex = findBestCardToReplace(board, drawnCard);
+                    gameMessageElem.innerHTML = `🤖 Bilgisayar ${drawnCard} kartını kullanmaya karar verdi.`;
+                    replaceCard(bestIndex, board[bestIndex]);
+                } else {
+                    // Kötü kart, at ve kapalı aç
+                    discardPile.push(drawnCard);
+                    const discarded = drawnCard;
+                    drawnCard = null;
+                    updateDiscardDeck();
+                    updateDrawnCardUI();
+                    
+                    const closedIndices = board.map((c, i) => (!c.faceUp && !c.isRemoved ? i : -1)).filter(i => i !== -1);
+                    if (closedIndices.length > 0) {
+                        const randomIndex = closedIndices[Math.floor(Math.random() * closedIndices.length)];
+                        gameMessageElem.innerHTML = `🤖 Bilgisayar ${discarded} kartını attı ve bir kart açtı.`;
+                        openSpecificCard(randomIndex);
+                    } else {
+                        // Tüm kartlar açıksa (teoride checkIfAllCardsOpenAfterMove bunu yakalar ama garanti olsun)
+                        switchPlayer();
+                    }
+                }
+            }, 1000);
+        }
+    }
+
+    function findBestCardToReplace(board, newCardValue) {
+        // En yüksek puanlı açık kartı bul
+        let maxVal = -Infinity;
+        let maxIndex = -1;
+        
+        board.forEach((card, i) => {
+            if (card.faceUp && !card.isRemoved && card.value > maxVal) {
+                maxVal = card.value;
+                maxIndex = i;
+            }
+        });
+
+        // Eğer açık kartlar arasında yeni karttan daha büyüğü varsa onu değiştir
+        if (maxIndex !== -1 && maxVal > newCardValue) {
+            return maxIndex;
+        }
+
+        // Yoksa rastgele bir kapalı kart seç
+        const closedIndices = board.map((c, i) => (!c.faceUp && !c.isRemoved ? i : -1)).filter(i => i !== -1);
+        if (closedIndices.length > 0) {
+            return closedIndices[Math.floor(Math.random() * closedIndices.length)];
+        }
+
+        // Hepsi açıksa ve yeni karttan daha büyüğü yoksa (zorunlu değişim), en büyüğü ile değiştir
+        return maxIndex !== -1 ? maxIndex : 0;
     }
 
     function resetTurnState() {
