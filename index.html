@@ -1132,16 +1132,20 @@
     }
 
     function switchPlayer() {
-        if (gameState === 'round-end-pending-other-player-turn') {
-            endRound();
-        } else if (gameState === 'round-end-pending-current-player-turn') {
+        if (gameState === 'round-end-pending-current-player-turn') {
+            // Eli ilk bitiren oyuncunun hamlesi bitti, sıra diğerine geçiyor (son hamle için)
             currentPlayer = 1 - currentPlayer;
             const currentPlayerName = currentPlayer === 0 ? player1Name : player2Name;
             gameMessageElem.innerHTML = `🎯 ${currentPlayerName} son hamlesini yapıyor!`;
             gameState = 'round-end-pending-other-player-turn';
             resetTurnState();
             updateBoards();
+        } else if (roundEndedByOpeningAllCards) {
+            // Eğer birisi zaten elini bitirmişse ve tekrar switchPlayer çağrılmışsa, 
+            // bu demektir ki sonuncu oyuncu da hamlesini bitirdi.
+            endRound();
         } else {
+            // Normal tur akışı
             currentPlayer = 1 - currentPlayer;
             const currentPlayerName = currentPlayer === 0 ? player1Name : player2Name;
             gameMessageElem.innerHTML = `⚡ Sıra ${currentPlayerName}'de! Kart çek veya atma destesinden al.`;
@@ -1308,13 +1312,9 @@
 
         checkIfAllCardsOpenAfterMove();
 
-        if (gameState !== 'round-end-pending-current-player-turn') {
-            setTimeout(() => {
-                if (gameState !== 'round-end-pending-current_player_turn') {
-                    switchPlayer();
-                }
-            }, 1000);
-        }
+        setTimeout(() => {
+            switchPlayer();
+        }, 1000);
     }
 
     function openSpecificCard(boardIndex) {
@@ -1332,17 +1332,9 @@
 
             checkIfAllCardsOpenAfterMove();
 
-            if (gameState === 'round-end-pending-other-player-turn') {
-                setTimeout(() => {
-                    switchPlayer();
-                }, 1000);
-            } else if (gameState !== 'round-end-pending-current_player_turn') {
-                setTimeout(() => {
-                    if (gameState !== 'round-end-pending-current_player_turn') {
-                        switchPlayer();
-                    }
-                }, 1000);
-            }
+            setTimeout(() => {
+                switchPlayer();
+            }, 1000);
         } else {
             gameMessageElem.innerHTML = "❌ Kapalı bir kart seçmelisin!";
         }
@@ -1398,7 +1390,7 @@
             showToast(`${currentPlayerName} tüm kartlarını açtı!`);
 
             // Oyun durumunu güncelle
-            gameState = 'round-end-pending-other-player-turn';
+            gameState = 'round-end-pending-current-player-turn';
             updateBoards();
         }
     }
