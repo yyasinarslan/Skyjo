@@ -810,6 +810,14 @@
                 <label for="player2-input">İkinci Oyuncu:</label>
                 <input type="text" id="player2-input" placeholder="Oyuncu 2 ismini girin..." maxlength="15">
             </div>
+            <div class="input-group" id="ai-difficulty-group" style="display: none;">
+                <label>AI Zorluk Seviyesi:</label>
+                <div style="display: flex; gap: 8px; margin-top: 10px;">
+                    <button id="easy-ai-btn" class="secondary-btn" style="flex: 1; font-size: 0.8em; padding: 8px;">🌱 Kolay</button>
+                    <button id="medium-ai-btn" class="secondary-btn active" style="flex: 1; font-size: 0.8em; padding: 8px;">🔥 Orta</button>
+                    <button id="hard-ai-btn" class="secondary-btn" style="flex: 1; font-size: 0.8em; padding: 8px;">💀 Zor</button>
+                </div>
+            </div>
         </div>
         <div class="modal-buttons">
             <button id="start-with-names" class="primary-btn">🚀 Oyunu Başlat</button>
@@ -830,6 +838,7 @@
     let roundEndingPlayer = null;
     let roundEndedByOpeningAllCards = false;
     let isVSComputer = false;
+    let aiDifficulty = 'medium';
 
     // Oyuncu isimleri
     let player1Name = 'Oyuncu 1';
@@ -861,8 +870,12 @@
     const player2Input = document.getElementById('player2-input');
     const player1InputGroup = document.getElementById('player1-input-group');
     const player2InputGroup = document.getElementById('player2-input-group');
+    const aiDifficultyGroup = document.getElementById('ai-difficulty-group');
     const pvpModeBtn = document.getElementById('pvp-mode-btn');
     const pveModeBtn = document.getElementById('pve-mode-btn');
+    const easyAiBtn = document.getElementById('easy-ai-btn');
+    const mediumAiBtn = document.getElementById('medium-ai-btn');
+    const hardAiBtn = document.getElementById('hard-ai-btn');
     const startWithNamesBtn = document.getElementById('start-with-names');
     const useDefaultNamesBtn = document.getElementById('use-default-names');
 
@@ -872,6 +885,7 @@
         pvpModeBtn.classList.add('active');
         pveModeBtn.classList.remove('active');
         player2InputGroup.style.display = 'block';
+        aiDifficultyGroup.style.display = 'none';
     });
 
     pveModeBtn.addEventListener('click', () => {
@@ -879,6 +893,29 @@
         pveModeBtn.classList.add('active');
         pvpModeBtn.classList.remove('active');
         player2InputGroup.style.display = 'none';
+        aiDifficultyGroup.style.display = 'block';
+    });
+
+    // Zorluk seçimi
+    easyAiBtn.addEventListener('click', () => {
+        aiDifficulty = 'easy';
+        easyAiBtn.classList.add('active');
+        mediumAiBtn.classList.remove('active');
+        hardAiBtn.classList.remove('active');
+    });
+
+    mediumAiBtn.addEventListener('click', () => {
+        aiDifficulty = 'medium';
+        mediumAiBtn.classList.add('active');
+        easyAiBtn.classList.remove('active');
+        hardAiBtn.classList.remove('active');
+    });
+
+    hardAiBtn.addEventListener('click', () => {
+        aiDifficulty = 'hard';
+        hardAiBtn.classList.add('active');
+        easyAiBtn.classList.remove('active');
+        mediumAiBtn.classList.remove('active');
     });
 
     let player1TotalScore = 0;
@@ -1227,6 +1264,7 @@
             // Eğer birisi zaten elini bitirmişse ve tekrar switchPlayer çağrılmışsa, 
             // bu demektir ki sonuncu oyuncu da hamlesini bitirdi.
             endRound();
+            return; // KRİTİK: Tur bittiğinde fonksiyonun devam etmesini ve AI tetiklemesini engelle!
         } else {
             // Normal tur akışı
             currentPlayer = 1 - currentPlayer;
@@ -1238,19 +1276,32 @@
         }
 
         // Eğer yeni sıra bilgisayardaysa
-        if (currentPlayer === 1 && isVSComputer && gameState !== 'game-over' && gameState !== 'round-ended-and-waiting-new-round') {
+        if (currentPlayer === 1 && isVSComputer && gameState !== 'game-over' && gameState !== 'waiting-for-start') {
             setTimeout(runAITurn, 1500);
         }
     }
 
     function runAITurn() {
-        if (currentPlayer !== 1 || !isVSComputer) return;
+        // Güvenlik kontrolü: Sıra bilgisayarda değilse veya oyun bitmişse hamle yapma
+        if (currentPlayer !== 1 || !isVSComputer || gameState === 'game-over' || gameState === 'waiting-for-start') return;
 
         const board = player2Board;
         const topDiscard = discardPile[discardPile.length - 1];
         
-        // 1. ADIM: Kart Seçimi (Atma mı Çekme mi?)
-        if (topDiscard !== undefined && topDiscard <= 3) {
+        let shouldTakeDiscard = false;
+
+        // 1. ADIM: Kart Seçimi Kararı
+        if (aiDifficulty === 'easy') {
+            shouldTakeDiscard = Math.random() > 0.5 && topDiscard !== undefined;
+        } else if (aiDifficulty === 'medium') {
+            shouldTakeDiscard = topDiscard !== undefined && topDiscard <= 3;
+        } else { // Hard
+            // Hard: Çok düşükse al veya elinde aynı rakamdan varsa (sütun temizlemek için) al
+            const hasSameValue = board.some(c => c.faceUp && !c.isRemoved && c.value === topDiscard);
+            shouldTakeDiscard = topDiscard !== undefined && (topDiscard <= 2 || hasSameValue);
+        }
+
+        if (shouldTakeDiscard) {
             // Atma destesinden al
             drawnCard = discardPile.pop();
             updateDiscardDeck();
@@ -1265,8 +1316,7 @@
         } else {
             // Çekme destesinden çek
             if (deck.length === 0) {
-                // Deste bitmişse (henüz deste yenileme eklemedik ama hata vermesin)
-                gameMessageElem.innerHTML = "❌ Deste bitti, bilgisayar hamle yapamıyor!";
+                gameMessageElem.innerHTML = "❌ Deste bitti!";
                 return;
             }
             drawnCard = deck.pop();
@@ -1276,13 +1326,23 @@
             gameState = 'card-drawn';
 
             setTimeout(() => {
-                if (drawnCard <= 4) {
-                    // İyi kart, değiştir
+                let decideToUse = false;
+                if (aiDifficulty === 'easy') {
+                    decideToUse = Math.random() > 0.5;
+                } else if (aiDifficulty === 'medium') {
+                    decideToUse = drawnCard <= 4;
+                } else { // Hard
+                    // Hard: Kart <= 5 ise veya elinde aynı rakamdan varsa kullan
+                    const hasSameValue = board.some(c => c.faceUp && !c.isRemoved && c.value === drawnCard);
+                    decideToUse = drawnCard <= 5 || hasSameValue;
+                }
+
+                if (decideToUse) {
                     const bestIndex = findBestCardToReplace(board, drawnCard);
                     gameMessageElem.innerHTML = `🤖 Bilgisayar ${drawnCard} kartını kullanmaya karar verdi.`;
                     replaceCard(bestIndex, board[bestIndex]);
                 } else {
-                    // Kötü kart, at ve kapalı aç
+                    // At ve kapalı aç
                     discardPile.push(drawnCard);
                     const discarded = drawnCard;
                     drawnCard = null;
@@ -1291,11 +1351,16 @@
                     
                     const closedIndices = board.map((c, i) => (!c.faceUp && !c.isRemoved ? i : -1)).filter(i => i !== -1);
                     if (closedIndices.length > 0) {
-                        const randomIndex = closedIndices[Math.floor(Math.random() * closedIndices.length)];
+                        let openIndex;
+                        if (aiDifficulty === 'easy') {
+                            openIndex = closedIndices[Math.floor(Math.random() * closedIndices.length)];
+                        } else {
+                            // Orta ve Zor: Rastgele kapalı aç
+                            openIndex = closedIndices[Math.floor(Math.random() * closedIndices.length)];
+                        }
                         gameMessageElem.innerHTML = `🤖 Bilgisayar ${discarded} kartını attı ve bir kart açtı.`;
-                        openSpecificCard(randomIndex);
+                        openSpecificCard(openIndex);
                     } else {
-                        // Tüm kartlar açıksa (teoride checkIfAllCardsOpenAfterMove bunu yakalar ama garanti olsun)
                         switchPlayer();
                     }
                 }
@@ -1304,6 +1369,25 @@
     }
 
     function findBestCardToReplace(board, newCardValue) {
+        // Hard modda sütun tamamlama önceliği
+        if (aiDifficulty === 'hard') {
+            for (let j = 0; j < 4; j++) {
+                const colIndices = [j, j + 4, j + 8];
+                const colCards = colIndices.map(idx => board[idx]);
+                const faceUpValues = colCards.filter(c => c.faceUp && !c.isRemoved).map(c => c.value);
+                
+                // Eğer sütunda zaten bu rakamdan varsa ve sütun henüz tamamlanmamışsa
+                if (faceUpValues.length > 0 && faceUpValues.includes(newCardValue)) {
+                    const emptyInCol = colIndices.find(idx => !board[idx].faceUp && !board[idx].isRemoved);
+                    if (emptyInCol !== undefined) return emptyInCol;
+
+                    // Eğer sütunda başka bir (yüksek) rakam varsa onu değiştir
+                    const highCardInCol = colIndices.find(idx => board[idx].faceUp && !board[idx].isRemoved && board[idx].value !== newCardValue);
+                    if (highCardInCol !== undefined) return highCardInCol;
+                }
+            }
+        }
+
         // En yüksek puanlı açık kartı bul
         let maxVal = -Infinity;
         let maxIndex = -1;
@@ -1323,10 +1407,13 @@
         // Yoksa rastgele bir kapalı kart seç
         const closedIndices = board.map((c, i) => (!c.faceUp && !c.isRemoved ? i : -1)).filter(i => i !== -1);
         if (closedIndices.length > 0) {
+            if (aiDifficulty === 'easy' && Math.random() > 0.5) {
+                // Kolay modda bazen en yüksek açık kartı (küçük olsa bile) seçebilir (hata payı)
+                return maxIndex !== -1 ? maxIndex : closedIndices[0];
+            }
             return closedIndices[Math.floor(Math.random() * closedIndices.length)];
         }
 
-        // Hepsi açıksa ve yeni karttan daha büyüğü yoksa (zorunlu değişim), en büyüğü ile değiştir
         return maxIndex !== -1 ? maxIndex : 0;
     }
 
