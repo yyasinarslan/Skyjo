@@ -1500,10 +1500,18 @@
         updateDrawnCardUI();
 
         showToast('🎉 Yeni oyun başladı!');
+
+        // EĞER İLK SIRA BİLGİSAYARDAYSA
+        if (currentPlayer === 1 && isVSComputer) {
+            setTimeout(runAITurn, 1500);
+        }
     }
 
     // Çekme Destesi
     drawDeckElem.addEventListener('click', () => {
+        // Sıra bilgisayardaysa oyuncu çekemez
+        if (isVSComputer && currentPlayer === 1) return;
+
         if ((gameState === 'turn-start' || gameState === 'round-end-pending-other-player-turn') && deck.length > 0) {
             drawnCard = deck.pop();
             updateDeckCount();
@@ -1522,6 +1530,9 @@
 
     // Atma Destesi
     discardDeckTopCardElem.addEventListener('click', () => {
+        // Sıra bilgisayardaysa oyuncu alamaz
+        if (isVSComputer && currentPlayer === 1) return;
+
         if ((gameState === 'turn-start' || gameState === 'round-end-pending-other-player-turn') && discardPile.length > 0) {
             drawnCard = discardPile.pop();
             updateDrawnCardUI();
@@ -1548,6 +1559,9 @@
     });
 
     function handleCardClick(cardDiv, cardData, index) {
+        // Sıra bilgisayardaysa oyuncu hamle yapamaz
+        if (isVSComputer && currentPlayer === 1) return;
+
         let activeBoard = currentPlayer === 0 ? player1Board : player2Board;
 
         if (cardData.isRemoved) {
