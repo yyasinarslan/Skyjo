@@ -1377,7 +1377,7 @@
     }
 
     function findBestCardToReplace(board, newCardValue) {
-        // Hard modda sütun tamamlama önceliği
+        // 1. HARD MODDA SÜTUN TAMAMLAMA ÖNCELİĞİ
         if (aiDifficulty === 'hard') {
             for (let j = 0; j < 4; j++) {
                 const colIndices = [j, j + 4, j + 8];
@@ -1386,17 +1386,18 @@
                 
                 // Eğer sütunda zaten bu rakamdan varsa ve sütun henüz tamamlanmamışsa
                 if (faceUpValues.length > 0 && faceUpValues.includes(newCardValue)) {
+                    // Sütundaki kapalı kartı bul
                     const emptyInCol = colIndices.find(idx => !board[idx].faceUp && !board[idx].isRemoved);
                     if (emptyInCol !== undefined) return emptyInCol;
 
-                    // Eğer sütunda başka bir (yüksek) rakam varsa onu değiştir
-                    const highCardInCol = colIndices.find(idx => board[idx].faceUp && !board[idx].isRemoved && board[idx].value !== newCardValue);
-                    if (highCardInCol !== undefined) return highCardInCol;
+                    // Kapalı kart yoksa, sütundaki diğer (yüksek) rakamı bul ve yeni kart ondan daha küçükse değiştir
+                    const highCardInColIndex = colIndices.find(idx => board[idx].faceUp && !board[idx].isRemoved && board[idx].value > newCardValue);
+                    if (highCardInColIndex !== undefined) return highCardInColIndex;
                 }
             }
         }
 
-        // En yüksek puanlı açık kartı bul
+        // 2. EN YÜKSEK PUANLI AÇIK KARTI BUL
         let maxVal = -Infinity;
         let maxIndex = -1;
         
@@ -1407,17 +1408,22 @@
             }
         });
 
-        // Eğer açık kartlar arasında yeni karttan daha büyüğü varsa onu değiştir
+        // EĞER EN YÜKSEK AÇIK KART, YENİ KARTTAN DAHA BÜYÜKSE (Puan düşürmek için mantıklıysa)
         if (maxIndex !== -1 && maxVal > newCardValue) {
-            return maxIndex;
+            // Kolay modda bazen hata yapabilir
+            if (aiDifficulty === 'easy' && Math.random() < 0.2) {
+                // Kolay modda %20 ihtimalle başka bir hamle yapabilir
+            } else {
+                return maxIndex;
+            }
         }
 
-        // Yoksa rastgele bir kapalı kart seç
+        // 3. YOKSA KAPALI BİR KARTLA DEĞİŞTİR (Risk al)
         const closedIndices = board.map((c, i) => (!c.faceUp && !c.isRemoved ? i : -1)).filter(i => i !== -1);
         if (closedIndices.length > 0) {
-            if (aiDifficulty === 'easy' && Math.random() > 0.5) {
-                // Kolay modda bazen en yüksek açık kartı (küçük olsa bile) seçebilir (hata payı)
-                return maxIndex !== -1 ? maxIndex : closedIndices[0];
+            // Kolay modda bazen kapalı yerine en yüksek açık kartı seçebilir
+            if (aiDifficulty === 'easy' && Math.random() > 0.7 && maxIndex !== -1) {
+                return maxIndex;
             }
             return closedIndices[Math.floor(Math.random() * closedIndices.length)];
         }
