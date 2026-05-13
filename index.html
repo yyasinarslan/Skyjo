@@ -1475,8 +1475,6 @@
 
         createDeck();
         dealCards();
-        updateBoards();
-        updateScores();
 
         // Tur başlangıcını belirle: açık kart toplamı büyük olan başlar
         const p1StartSum = player1Board.filter(card => card.faceUp).reduce((sum, card) => sum + card.value, 0);
@@ -1495,6 +1493,9 @@
             const startingPlayer = currentPlayer === 0 ? player1Name : player2Name;
             startMessage = `Başlangıç eşit (${p1StartSum}), ${startingPlayer} rastgele seçildi!`;
         }
+
+        updateBoards();
+        updateScores();
 
         gameMessageElem.innerHTML = `${startMessage} Kart çek veya atma destesinden al.`;
         startGameBtn.disabled = true;

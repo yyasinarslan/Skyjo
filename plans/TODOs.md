@@ -9,6 +9,7 @@ Bu dosya, Skyjo kart oyununun geliştirilmesi için önem sırasına göre belir
 1.  **[x] Tur Bitirme Mantığı Düzeltmesi:** Bir oyuncu tüm kartlarını açtığında, diğer oyuncunun mutlaka son bir hamle yapması (son elini dönmesi) ve ardından turun bitmesi sağlanmalı.
 2.  **[ ] Deste Yenileme Sistemi:** Çekme destesi bittiğinde, atma destesindeki kartlar (en üstteki hariç) karıştırılarak tekrar çekme destesi oluşturulmalı.
 3.  **[x] Görsel Çekilen Kart Göstergesi:** Çekilen kartın `toast` veya `alert` yerine, çekme destesinin hemen yanında veya üzerinde animasyonlu bir şekilde gösterilmesi.
+4.  **[x] Sıranın yanlış kişide oluşunu belirtme:** Yeni tur başladığında oyuncu etrafında yanan çerçeve (sıranın onda olduğunu belirten) yanlış oyuncuda olabiliyor,  kart destesine falan tıklayınca doğru yere geliyor hemen.
 
 ---
 
