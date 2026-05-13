@@ -29,8 +29,8 @@ Bu dosya, Skyjo kart oyununun geliştirilmesi için önem sırasına göre belir
 ## 🟢 Düşük Öncelikli / Uzun Vadeli (Modlar ve Yapı)
 
 7.  **[x] AI / Tek Oyunculu Mod:** Bilgisayara karşı oynayabilme seçeneği (basit bir karar verme algoritması ile).
-8.  **[ ] Peer-to-Peer (P2P) Multiplayer:** WebRTC veya benzeri bir teknoloji ile iki farklı cihazdan eş zamanlı oynayabilme.
-9.  **[ ] Dosya Yapısı Refaktörü (En Son):**
+8.  **[x] Peer-to-Peer (P2P) Multiplayer:** WebRTC veya benzeri bir teknoloji ile iki farklı cihazdan eş zamanlı oynayabilme.
+9.  **[x] Dosya Yapısı Refaktörü (En Son):**
     -   `style.css` dosyasının doldurulup HTML'den ayrılması.
     -   `script.js` dosyasının doldurulup HTML'den ayrılması.
     -   Kodun modüler (ES6 Modules) hale getirilmesi.
